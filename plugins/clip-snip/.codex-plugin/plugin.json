@@ -1,0 +1,11 @@
+{
+  "name": "clip-snip",
+  "version": "1.0.0",
+  "description": "本机框选截图、内存剪贴板和截图快捷键设置。",
+  "mcpServers": "./.mcp.json",
+  "interface": {
+    "displayName": "截图助手",
+    "shortDescription": "框选截图并复制到剪贴板",
+    "longDescription": "在侧栏打开截图助手，点击框选截图或修改快捷键。截图只留在本机内存中，不上传，不自动保存。"
+  }
+}

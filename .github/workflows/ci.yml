@@ -1,0 +1,25 @@
+name: Validate
+on: [push, pull_request]
+permissions:
+  contents: read
+jobs:
+  validate:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Check MCP server and run tests
+        run: |
+          npm run check
+          npm test
+      - name: Build Windows helper and prepare installation
+        shell: pwsh
+        run: ./scripts/install.ps1 -PrepareOnly
+      - name: Verify clipboard formats without screen access
+        shell: pwsh
+        run: |
+          $testRun = Start-Process -FilePath ./build/native/ClipSnip.exe -ArgumentList '--self-test','--headless' -Wait -PassThru
+          Get-Content ./build/native/self-test.txt
+          if ($testRun.ExitCode -ne 0) { throw 'Native self-test failed' }

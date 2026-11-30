@@ -1,0 +1,13 @@
+{
+  "name": "clipsnip",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Windows clipboard screenshot helper with a Codex MCP sidebar",
+  "type": "module",
+  "engines": {"node": ">=20"},
+  "scripts": {
+    "test": "node --test tests/server.test.mjs",
+    "test:integration": "node tests/verify-sidebar.mjs",
+    "check": "node --check plugins/clip-snip/server.mjs"
+  }
+}

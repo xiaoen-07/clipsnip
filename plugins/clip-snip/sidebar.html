@@ -1,0 +1,24 @@
+<!doctype html>
+<html lang="zh-CN"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>截图助手</title>
+<style>
+:root{color-scheme:light dark;font-family:var(--font-sans,'Microsoft YaHei UI',system-ui,sans-serif);color:var(--color-text-primary,light-dark(#202124,#eee));background:var(--color-background-primary,light-dark(#fff,#202124))}*{box-sizing:border-box}body{margin:0;padding:32px 24px}main{max-width:600px;margin:0 auto}.icon{color:#70aaff;font-size:32px}h1{font-size:24px;margin:14px 0 8px}p{line-height:1.8;color:var(--color-text-secondary,light-dark(#65676a,#b7b9be))}.actions{display:flex;gap:12px;flex-wrap:wrap;margin:26px 0 18px}button{border:1px solid light-dark(#ddd,#555);border-radius:10px;padding:12px 18px;background:light-dark(#f5f5f5,#303238);color:inherit;font:inherit;cursor:pointer}button.primary{background:#3778e8;color:white;border-color:#3778e8}button:disabled{opacity:.55;cursor:wait}button:focus-visible{outline:3px solid #8bb8ff;outline-offset:3px}.shortcut{display:flex;align-items:center;gap:12px;padding:18px 0;border-bottom:1px solid light-dark(#eee,#383a40)}kbd{border:1px solid light-dark(#ddd,#555);padding:6px 10px;border-radius:6px;font:inherit;font-size:14px}.status{min-height:48px;margin:18px 0;color:inherit}.hint{font-size:14px}a{color:#80baff}
+</style>
+<main><div class="icon" aria-hidden="true">▣</div><h1>截图助手</h1><p>框选屏幕中的任意区域，松开鼠标后复制。</p>
+<div class="actions"><button id="capture" class="primary" disabled>框选截图</button><button id="settings" disabled>修改快捷键</button></div>
+<div class="shortcut"><span>当前快捷键</span><kbd id="hotkey">连接中…</kbd></div>
+<p id="status" class="status" role="status" aria-live="polite">正在连接本机截图工具…</p>
+<p class="hint">截图后返回聊天输入框，按 Ctrl+V 粘贴图片。<br>按 Esc 或鼠标右键取消框选。</p>
+<p class="hint">截图仅保留在本机内存。需要保存时，在资源管理器的文件夹中按 Ctrl+V 创建 PNG 文件。</p></main>
+<script>
+let sequence=0,ready=false;const waiting=new Map();
+const status=document.getElementById('status'),capture=document.getElementById('capture'),settings=document.getElementById('settings');
+function request(method,params,timeout=180000){const id=++sequence;return new Promise((resolve,reject)=>{const timer=setTimeout(()=>{waiting.delete(id);reject(new Error('请求超时，请重试。'));},timeout);waiting.set(id,{resolve,reject,timer});window.parent.postMessage({jsonrpc:'2.0',id,method,params},'*');});}
+function render(result){if(result?.isError)throw new Error(result.content?.[0]?.text||'操作未完成');const data=result?.structuredContent;if(!data)return;document.getElementById('hotkey').textContent=data.hotkey||'未设置';if(!data.registered)status.textContent='快捷键被占用，请点击“修改快捷键”选择新组合。';}
+window.addEventListener('message',event=>{if(event.source!==window.parent)return;const message=event.data;if(!message||message.jsonrpc!=='2.0')return;if(waiting.has(message.id)){const task=waiting.get(message.id);clearTimeout(task.timer);waiting.delete(message.id);message.error?task.reject(new Error(message.error.message)):task.resolve(message.result);}else if(message.method==='ui/notifications/tool-result'){try{render(message.params);if(ready)status.textContent='就绪';}catch(error){status.textContent=error.message;}}else if(message.method==='ui/notifications/host-context-changed'){applyTheme(message.params);}});
+function applyTheme(context){if(context?.theme)document.documentElement.style.colorScheme=context.theme;for(const [key,value] of Object.entries(context?.styles?.variables||{})){if(key.startsWith('--'))document.documentElement.style.setProperty(key,value);}}
+async function call(name){return request('tools/call',{name,arguments:{}});}
+async function action(name){capture.disabled=settings.disabled=true;status.textContent=name==='capture_region'?'请拖动框选屏幕，按 Esc 可取消。':'请在设置窗口中修改快捷键。';try{const result=await call(name);render(result);const value=result.structuredContent?.result;status.textContent=name==='configure_hotkey'?'快捷键设置已关闭。':value==='copied'?'已复制，请回到聊天输入框按 Ctrl+V 粘贴。':value==='cancelled'?'已取消，原剪贴板内容已保留。':'操作未完成，请重试。';}catch(error){status.textContent=error.message;}finally{capture.disabled=settings.disabled=false;}}
+capture.addEventListener('click',()=>action('capture_region'));settings.addEventListener('click',()=>action('configure_hotkey'));
+(async()=>{try{const result=await request('ui/initialize',{protocolVersion:'2026-01-26',appInfo:{name:'clipsnip',version:'1.0.0'},appCapabilities:{}},15000);applyTheme(result.hostContext);window.parent.postMessage({jsonrpc:'2.0',method:'ui/notifications/initialized'},'*');if(!result.hostCapabilities?.serverTools)throw new Error('当前客户端未开放侧栏工具调用。');render(await call('open_screenshot'));ready=true;capture.disabled=settings.disabled=false;status.textContent='就绪';}catch(error){status.textContent='连接失败：'+error.message;document.getElementById('hotkey').textContent='未连接';}})();
+</script></html>

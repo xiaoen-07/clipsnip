@@ -1,0 +1,21 @@
+# Native build and generated installation snapshots
+/build/
+/dist/
+/plugins/clip-snip/.mcp.json
+*.exe
+*.pdb
+
+# Local preferences and test reports
+settings.xml
+settings.xml.tmp
+self-test.txt
+sidebar-test.txt
+*.log
+.env
+.env.*
+
+# Editor and OS files
+.vs/
+.idea/
+Thumbs.db
+.DS_Store
