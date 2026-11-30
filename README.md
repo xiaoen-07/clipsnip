@@ -26,6 +26,18 @@
 
 仅运行独立截图程序时，不需要 Node.js 或 Codex。
 
+## DeepSeek Harness 快捷键部署包
+
+需要让 DeepSeek Harness 部署全局快捷键截图功能时，在 Windows 执行：
+
+```powershell
+.\scripts\package-deepseek.ps1
+```
+
+将生成的 `dist/ClipSnip-DeepSeek-Harness-Windows-x64.zip` 交给 Harness，并让它阅读包中的 `DEPLOY_FOR_DEEPSEEK.md`。解压后运行 `./Install.ps1 -Start`，默认安装到当前用户的本地应用目录。
+
+此模式使用 `--shortcut-only` 后台运行，无悬浮框。Alt+A 默认框选、托盘修改快捷键、Ctrl+V 粘贴图片；无需 MCP 或 API 配置。必须部署到实际登录的 Windows 桌面。详见 [部署说明](adapters/deepseek/DEPLOY_FOR_DEEPSEEK.md)。
+
 ## 安装侧栏插件
 
 在 PowerShell 中进入仓库目录，运行：

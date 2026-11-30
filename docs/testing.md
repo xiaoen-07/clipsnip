@@ -35,6 +35,16 @@ npm run test:integration
 
 该测试连接实际本地管道并切换到侧栏模式，读取快捷键、检查服务和安装资源。不截图，也不修改快捷键。需要把文本报告写入文件时，设置 `CLIPSNIP_TEST_REPORT`。
 
+## 快捷键模式隐藏启动
+
+在当前 Windows 用户的桌面会话中完成构建后执行：
+
+```powershell
+.\tests\verify-hidden-startup.ps1
+```
+
+测试使用独立构建目录与 Ctrl+Alt+Shift+F12 临时组合，验证不显示浮窗时也会注册快捷键，随后关闭测试进程。它不会改动已安装程序的设置或截图。
+
 ## 真实侧栏 UI
 
 先在 Codex 打开截图助手侧栏，保持窗口可交互，然后执行：

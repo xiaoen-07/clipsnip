@@ -20,12 +20,13 @@ sealed class SnipApp : Form {
     readonly NotifyIcon tray=new NotifyIcon();
     readonly Timer follow=new Timer();
     ImageTransfer clipboard;
-    bool busy, registered, dragging;
+    bool busy, registered, dragging, initialized;
     string lastResult="ready";
     int hotkeyId=1; Point dragCursor,dragOrigin;
     IntPtr target=IntPtr.Zero;
     readonly ToolTip tip=new ToolTip();
     protected override bool ShowWithoutActivation { get { return true; } }
+    protected override void SetVisibleCore(bool value) { base.SetVisibleCore(value && (cfg==null || !cfg.Sidebar)); }
     protected override CreateParams CreateParams { get { var p=base.CreateParams; p.ExStyle|=0x08000080; return p; } }
     public SnipApp(bool sidebar) {
         if(sidebar) { cfg.Sidebar=true; SaveSettings(); }
@@ -50,8 +51,15 @@ sealed class SnipApp : Form {
         tray.Icon=SystemIcons.Application; tray.Text="ClipSnip 截图助手"; tray.ContextMenuStrip=menu; tray.Visible=true; tray.DoubleClick+=(s,e)=>CaptureRegion();
         follow.Interval=180; follow.Tick+=(s,e)=>SyncVisibility(); follow.Start();
         using(var g=Graphics.FromHwnd(IntPtr.Zero)) { float scale=g.DpiX/96f; if(scale>1.05f) Scale(new SizeF(scale,scale)); }
-        Shown+=async (s,e)=> { registered=Native.RegisterHotKey(Handle,hotkeyId,cfg.Modifiers|0x4000,(uint)cfg.Key); if(!registered) Notice("快捷键被占用，请从 ▾ → 修改快捷键设置新组合。",true); StartControlPipe(); PlaceButton(); UpdateTip(); SyncVisibility(); if(!cfg.Sidebar && cfg.X==-1 && cfg.Y==-1) await AlignToComposer(); };
+        Shown+=async (s,e)=> { if(!cfg.Sidebar && cfg.X==-1 && cfg.Y==-1) await AlignToComposer(); };
         FormClosed+=(s,e)=> { Native.UnregisterHotKey(Handle,hotkeyId); follow.Dispose(); tray.Visible=false; tray.Dispose(); tip.Dispose(); if(clipboard!=null && Native.OleIsCurrentClipboard(clipboard)==0) Native.OleSetClipboard(null); };
+    }
+    internal void InitializeServices() {
+        if(initialized) return;
+        initialized=true;
+        registered=Native.RegisterHotKey(Handle,hotkeyId,cfg.Modifiers|0x4000,(uint)cfg.Key);
+        if(!registered) Notice("快捷键被占用，请从托盘菜单修改快捷键。",true);
+        StartControlPipe(); PlaceButton(); UpdateTip(); SyncVisibility();
     }
     void SaveSettings() { try { cfg.Save(); } catch(Exception e) { Notice("设置保存失败："+e.Message,true); } }
     string StatusJson() { return "{\"hotkey\":\""+cfg.Hotkey+"\",\"registered\":"+(registered?"true":"false")+",\"sidebar\":"+(cfg.Sidebar?"true":"false")+",\"busy\":"+(busy?"true":"false")+",\"result\":\""+lastResult+"\"}"; }

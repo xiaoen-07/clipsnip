@@ -23,3 +23,6 @@ jobs:
           $testRun = Start-Process -FilePath ./build/native/ClipSnip.exe -ArgumentList '--self-test','--headless' -Wait -PassThru
           Get-Content ./build/native/self-test.txt
           if ($testRun.ExitCode -ne 0) { throw 'Native self-test failed' }
+      - name: Prepare DeepSeek shortcut package
+        shell: pwsh
+        run: ./scripts/package-deepseek.ps1

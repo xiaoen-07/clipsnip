@@ -18,7 +18,9 @@ static class Program {
         if(args.Length>0 && args[0]=="--self-test") { try { SelfTest.Run(Array.IndexOf(args,"--headless")<0); return 0; } catch(Exception e) { File.WriteAllText(Path.Combine(AppDomain.CurrentDomain.BaseDirectory,"self-test.txt"),e.ToString()); return 1; } }
         bool created; using(var mutex=new System.Threading.Mutex(true,"Local\\ClipSnip_8E02882E",out created)) {
             if(!created) { MessageBox.Show("ClipSnip 已在运行，可从任务栏托盘或悬浮按钮使用。","ClipSnip"); return 0; }
-            Application.Run(new SnipApp(Array.IndexOf(args,"--sidebar")>=0));
+            var app=new SnipApp(Array.IndexOf(args,"--sidebar")>=0 || Array.IndexOf(args,"--shortcut-only")>=0);
+            app.InitializeServices();
+            Application.Run(app);
         } return 0;
     }
 }
